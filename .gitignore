@@ -1,0 +1,8 @@
+# Arquivos do sistema e de editores
+Thumbs.db
+.DS_Store
+.vscode/
+__pycache__/
+
+# Foto original usada no ícone: fica só no computador
+ferramentas/rosto.png

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <!-- viewport-fit=cover: usa a tela inteira do iPhone (inclusive perto do "notch") -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>My Summer Ball</title>
+  <meta name="description" content="Tarefas e rotinas do dia">
+  <meta name="theme-color" content="#f4f5fa">
+
+  <!-- Aplica o tema (dia/noite) antes de desenhar a página, para não
+       "piscar" branco à noite. É a única leitura fora do storage.js. -->
+  <script>
+    try {
+      var salvo = JSON.parse(localStorage.getItem('meu-dia:dados'));
+      document.documentElement.dataset.tema = (salvo && salvo.config && salvo.config.tema) || 'auto';
+    } catch (e) {
+      document.documentElement.dataset.tema = 'auto';
+    }
+  </script>
+
+  <!-- Configuração de "app instalável" (PWA) -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <!-- O iPhone usa estas tags quando você escolhe "Adicionar à Tela de Início" -->
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="My Summer Ball">
+
+  <link rel="stylesheet" href="css/style.css">
+  <!-- type="module" permite dividir o código em vários arquivos com import/export -->
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <!-- Uma <section> por aba. O conteúdo de cada uma é montado pelo JavaScript
+       (arquivos em js/telas/). Só a aba ativa fica visível. -->
+  <section id="tela-home" class="tela" data-aba="home"></section>
+  <section id="tela-hoje" class="tela" data-aba="hoje" hidden></section>
+  <section id="tela-semana" class="tela" data-aba="semana" hidden></section>
+  <section id="tela-mes" class="tela" data-aba="mes" hidden></section>
+  <section id="tela-tarefas" class="tela" data-aba="tarefas" hidden></section>
+  <section id="tela-config" class="tela" data-aba="config" hidden></section>
+
+  <!-- O "+" é desenhado com duas linhas (SVG) para ficar exatamente no centro -->
+  <button id="btn-nova" class="fab" type="button" aria-label="Nova tarefa">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+
+  <!-- Barra de abas no rodapé. O endereço muda para #home, #hoje etc.,
+       então recarregar a página mantém a aba aberta. -->
+  <nav class="abas" aria-label="Abas">
+    <a href="#home" data-aba="home">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>
+      <span>Home</span>
+    </a>
+    <a href="#hoje" data-aba="hoje">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>
+      <span>Hoje</span>
+    </a>
+    <a href="#semana" data-aba="semana">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7 14h10M7 17.5h6"/></svg>
+      <span>Semana</span>
+    </a>
+    <a href="#mes" data-aba="mes">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7.5 14h.01M12 14h.01M16.5 14h.01M7.5 17.5h.01M12 17.5h.01"/></svg>
+      <span>Mês</span>
+    </a>
+    <a href="#tarefas" data-aba="tarefas">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>
+      <span>Tarefas</span>
+    </a>
+    <a href="#config" data-aba="config">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Config.</span>
+    </a>
+  </nav>
+
+  <!-- Janela: tempo ao longo do dia (aberta pelo clima no topo da Home) -->
+  <dialog id="dialogo-clima">
+    <div class="dialogo-topo">
+      <h2>Tempo hoje</h2>
+      <button type="button" class="fechar" data-fechar aria-label="Fechar">×</button>
+    </div>
+    <div class="clima-dialogo-corpo"></div>
+    <div class="acoes">
+      <span class="espaco"></span>
+      <button type="button" class="secundario" data-atualizar>Atualizar</button>
+      <button type="button" class="primario" data-fechar>Fechar</button>
+    </div>
+  </dialog>
+
+  <!-- Janela: lembrete de backup (toda segunda-feira) -->
+  <dialog id="dialogo-backup">
+    <h2>💾 Backup semanal</h2>
+    <p class="cartao-texto">É segunda-feira! Quer salvar uma cópia dos seus dados agora?
+      Assim você não perde nada se o app for apagado do celular.</p>
+    <div class="acoes">
+      <span class="espaco"></span>
+      <button type="button" class="secundario" data-nao>Agora não</button>
+      <button type="button" class="primario" data-sim>Salvar agora</button>
+    </div>
+  </dialog>
+
+  <!-- Janela: criar/editar tarefa AVULSA (acontece uma vez) -->
+  <dialog id="dialogo-tarefa">
+    <form id="form-tarefa">
+      <h2 id="titulo-dialogo-tarefa">Nova tarefa</h2>
+
+      <label>Título
+        <input name="titulo" required maxlength="120" autocomplete="off" placeholder="Ex.: Ligar para o dentista">
+      </label>
+
+      <div class="linha">
+        <label>Data
+          <input type="date" name="data" required>
+        </label>
+        <label>Horário <small>(opcional)</small>
+          <span class="campo-com-botao">
+            <input type="time" name="horario">
+            <button type="button" class="mini" data-limpar-horario aria-label="Remover horário">×</button>
+          </span>
+        </label>
+      </div>
+
+      <!-- Categoria: as tags são desenhadas pelo dialogos.js -->
+      <fieldset>
+        <legend class="legenda-com-link">Categoria
+          <button type="button" class="link link-pequeno" data-gerenciar-tags>Gerenciar tags</button>
+        </legend>
+        <div class="seletor-tags" data-seletor-tags></div>
+      </fieldset>
+
+      <label>Observação <small>(opcional)</small>
+        <textarea name="obs" rows="3" maxlength="500"></textarea>
+      </label>
+
+      <div class="acoes">
+        <button type="button" data-excluir class="perigo">Excluir</button>
+        <span class="espaco"></span>
+        <button type="button" data-cancelar class="secundario">Cancelar</button>
+        <button type="submit" class="primario">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Janela: criar/editar tarefa RECORRENTE (repete em dias da semana) -->
+  <dialog id="dialogo-recorrente">
+    <form id="form-recorrente">
+      <h2 id="titulo-dialogo-recorrente">Nova tarefa recorrente</h2>
+
+      <label>Título
+        <input name="titulo" required maxlength="120" autocomplete="off" placeholder="Ex.: Caminhada">
+      </label>
+
+      <label>Horário <small>(opcional)</small>
+        <span class="campo-com-botao">
+          <input type="time" name="horario">
+          <button type="button" class="mini" data-limpar-horario aria-label="Remover horário">×</button>
+        </span>
+      </label>
+
+      <fieldset>
+        <legend>Repetir em</legend>
+        <div class="seletor-dias">
+          <label class="dia-opcao"><input type="checkbox" name="dias" value="1"><span>Seg</span></label>
+          <label class="dia-opcao"><input type="checkbox" name="dias" value="2"><span>Ter</span></label>
+          <label class="dia-opcao"><input type="checkbox" name="dias" value="3"><span>Qua</span></label>
+          <label class="dia-opcao"><input type="checkbox" name="dias" value="4"><span>Qui</span></label>
+          <label class="dia-opcao"><input type="checkbox" name="dias" value="5"><span>Sex</span></label>
+          <label class="dia-opcao"><input type="checkbox" name="dias" value="6"><span>Sáb</span></label>
+          <label class="dia-opcao"><input type="checkbox" name="dias" value="0"><span>Dom</span></label>
+        </div>
+        <div class="atalhos">
+          <button type="button" class="link" data-dias="0,1,2,3,4,5,6">Todos os dias</button>
+          <button type="button" class="link" data-dias="1,2,3,4,5">Dias úteis</button>
+          <button type="button" class="link" data-dias="0,6">Fim de semana</button>
+        </div>
+        <p id="erro-dias" class="erro" hidden>Escolha pelo menos um dia.</p>
+      </fieldset>
+
+      <!-- Categoria: as tags são desenhadas pelo dialogos.js -->
+      <fieldset>
+        <legend class="legenda-com-link">Categoria
+          <button type="button" class="link link-pequeno" data-gerenciar-tags>Gerenciar tags</button>
+        </legend>
+        <div class="seletor-tags" data-seletor-tags></div>
+      </fieldset>
+
+      <label>Observação <small>(opcional)</small>
+        <textarea name="obs" rows="2" maxlength="500"></textarea>
+      </label>
+
+      <div class="acoes">
+        <button type="button" data-excluir class="perigo">Excluir</button>
+        <span class="espaco"></span>
+        <button type="button" data-cancelar class="secundario">Cancelar</button>
+        <button type="submit" class="primario">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
